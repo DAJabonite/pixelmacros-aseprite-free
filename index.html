@@ -3,60 +3,215 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
+<link rel="icon" href="data:," />
 <title>PixelMacros — Live Pixel Sprite Filter Previewer</title>
 <style>
-  :root { --bg: #171522; --card: #221f32; --border: #3a3554; --accent: #76d6c2; --gold: #f5b860; --text: #fff8ec; --muted: #a8a3bf; }
+  :root {
+    --bg: #171522;
+    --card: #221f32;
+    --border: #3a3554;
+    --accent: #76d6c2;
+    --gold: #f5b860;
+    --text: #fff8ec;
+    --muted: #b8b2cf;
+  }
   * { box-sizing: border-box; }
-  body { margin: 0; font-family: system-ui, -apple-system, Segoe UI, sans-serif; background: var(--bg); color: var(--text); padding: 16px 20px; }
-  header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; border-bottom: 1px solid var(--border); padding-bottom: 12px; margin-bottom: 14px; }
-  h1 { margin: 0; font-size: 20px; }
-  .sub { font-size: 13px; color: var(--muted); }
-  .grid { display: grid; grid-template-columns: 310px 1fr; gap: 16px; }
-  .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 16px; }
-  .row { margin-bottom: 12px; font-size: 13px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-  button, select { background: #2e2944; color: var(--text); border: 1px solid var(--border); padding: 7px 12px; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 13px; }
-  button.primary { background: var(--accent); color: #171522; border-color: var(--accent); }
-  .stage { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 440px; background: repeating-conic-gradient(#1f1c2d 0% 25%, #272338 0% 50%) 50% / 20px 20px; border-radius: 12px; border: 1px solid var(--border); }
-  canvas { image-rendering: pixelated; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, Segoe UI, sans-serif;
+    font-size: 14px;
+    line-height: 1.45;
+    background: var(--bg);
+    color: var(--text);
+    padding: 18px 20px;
+  }
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px 18px;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 12px;
+    margin-bottom: 16px;
+  }
+  h1 { margin: 0 0 4px; font-size: 20px; line-height: 1.25; }
+  .sub { font-size: 14px; color: var(--muted); }
+  .badge-note {
+    font-size: 14px;
+    color: var(--accent);
+    background: #1d2830;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 6px 12px;
+  }
+  .grid { display: grid; grid-template-columns: minmax(300px, 340px) 1fr; gap: 16px; align-items: start; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px;
+  }
+  .row {
+    margin-bottom: 12px;
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .row-stack { flex-direction: column; align-items: stretch; gap: 8px; }
+  .row-actions { margin-top: 16px; margin-bottom: 0; display: flex; flex-direction: column; gap: 10px; }
+  .row.is-disabled { opacity: 0.58; }
+  .field-hint { font-size: 14px; color: var(--muted); width: 100%; }
+  .form-check {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    min-width: 44px;
+    cursor: pointer;
+    font-size: 14px;
+  }
+  .form-check input[type="checkbox"] {
+    width: 20px;
+    height: 20px;
+    margin: 0;
+    accent-color: var(--accent);
+    cursor: pointer;
+  }
+  button, select {
+    background: #2e2944;
+    color: var(--text);
+    border: 1px solid var(--border);
+    padding: 10px 14px;
+    min-height: 44px;
+    min-width: 44px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 14px;
+  }
+  select:disabled, button:disabled { opacity: 0.55; cursor: not-allowed; }
+  button.primary { background: var(--accent); color: #171522; border-color: var(--accent); width: 100%; }
+  button.secondary { width: 100%; }
+  .hidden { display: none; }
+  .file-input {
+    width: 100%;
+    min-height: 44px;
+    padding: 8px 10px;
+    background: #2e2944;
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 14px;
+  }
+  .color-input {
+    width: 64px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 4px;
+    background: #2e2944;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    cursor: pointer;
+  }
+  .range-input {
+    flex: 1 1 140px;
+    min-width: 120px;
+    min-height: 44px;
+    accent-color: var(--accent);
+    cursor: pointer;
+  }
+  .stage {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 440px;
+    padding: 16px;
+    overflow: hidden;
+    background: repeating-conic-gradient(#1f1c2d 0% 25%, #272338 0% 50%) 50% / 20px 20px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+  }
+  canvas {
+    image-rendering: pixelated;
+    max-width: 100%;
+    height: auto;
+  }
+  .stage-info { margin-top: 12px; text-align: center; }
+  @media (max-width: 820px) {
+    body { padding: 14px; }
+    .grid { grid-template-columns: 1fr; }
+    .stage { min-height: 320px; }
+  }
 </style>
 </head>
 <body>
 <header>
   <div>
     <h1>PixelMacros — Interactive Sprite Filter Previewer</h1>
-    <div class="sub">Test Smart Outline, Drop Shadow, Palette Swap &amp; 2:1 Iso Tile right in your browser (or drop your own PNG)</div>
+    <div class="sub">Test Smart Outline, Drop Shadow, Palette Swap &amp; 2:1 Iso Tile right in your browser (or upload a PNG)</div>
   </div>
-  <div class="sub">Free Smart Outline script below · All 6 Aseprite Lua tools in Pro pack ($6.99)</div>
+  <div class="badge-note">Free Smart Outline script · Full 6-tool Pro pack ($6.99)</div>
 </header>
 <div class="grid">
   <div class="card">
-    <div class="row"><span>Sprite</span>
+    <div class="row">
+      <label for="preset">Sprite Preset</label>
       <select id="preset">
         <option value="slime">Slime (16x16)</option>
         <option value="iso">2:1 Iso Tile (32x26)</option>
       </select>
     </div>
-    <div class="row"><span>Upload PNG</span><input id="fileIn" type="file" accept="image/png" style="width:170px"></div>
-    <div class="row"><label><input id="doOutline" type="checkbox" checked> Smart Outline</label>
-      <select id="outMode"><option value="4">4-way</option><option value="8">8-way</option></select>
+    <div class="row row-stack">
+      <label for="fileIn">Upload Custom PNG (max 128x128)</label>
+      <input id="fileIn" class="file-input" type="file" accept="image/png">
     </div>
-    <div class="row"><span>Outline Color</span><input id="outCol" type="color" value="#181426"></div>
-    <div class="row"><label><input id="doShadow" type="checkbox" checked> Drop Shadow (+2,+2)</label></div>
-    <div class="row"><span>Palette Swap</span>
+    <div class="row">
+      <label class="form-check" for="doOutline">
+        <input id="doOutline" type="checkbox" checked>
+        <span>Smart Outline</span>
+      </label>
+      <select id="outMode" aria-label="Outline Connectivity">
+        <option value="4">4-way</option>
+        <option value="8">8-way</option>
+      </select>
+    </div>
+    <div class="row">
+      <label for="outCol">Outline Color</label>
+      <input id="outCol" class="color-input" type="color" value="#181426">
+    </div>
+    <div class="row">
+      <label class="form-check" for="doShadow">
+        <input id="doShadow" type="checkbox" checked>
+        <span>Drop Shadow (+2,+2)</span>
+      </label>
+    </div>
+    <div class="row" id="palSwapRow">
+      <label for="palSwap">Palette Swap</label>
       <select id="palSwap">
         <option value="none">Original (Green)</option>
         <option value="fire">Fire Variant</option>
         <option value="ice">Ice Variant</option>
       </select>
+      <div class="field-hint hidden" id="palHint">Palette Swap presets apply to the Slime sprite only.</div>
     </div>
-    <div class="row"><span>Zoom</span><input id="zoom" type="range" min="4" max="14" value="10"></div>
-    <div class="row" style="margin-top:16px">
-      <button class="primary" id="dlBtn" style="width:100%">Download Preview PNG</button>
+    <div class="row">
+      <label for="zoom">Zoom</label>
+      <input id="zoom" class="range-input" type="range" min="4" max="14" value="10">
+    </div>
+    <div class="row-actions">
+      <button class="primary" id="dlBtn" type="button">Download Preview PNG</button>
+      <button class="secondary hidden" id="resetBtn" type="button">Reset to Preset</button>
     </div>
   </div>
   <div class="stage">
     <canvas id="outCanvas" width="320" height="320"></canvas>
-    <div class="sub" id="info" style="margin-top:10px"></div>
+    <div class="sub stage-info" id="info"></div>
   </div>
 </div>
 <script>
@@ -68,32 +223,61 @@ const SLIME = [
 ];
 let customImg = null;
 
-function hexToRgba(h, a=255) {
+function hexToRgba(h, a = 255) {
   return [parseInt(h.slice(1,3),16), parseInt(h.slice(3,5),16), parseInt(h.slice(5,7),16), a];
+}
+
+function syncControls() {
+  const preset = document.getElementById("preset").value;
+  const palDisabled = Boolean(customImg) || preset === "iso";
+  const palSwap = document.getElementById("palSwap");
+  const palRow = document.getElementById("palSwapRow");
+  const palHint = document.getElementById("palHint");
+  const resetBtn = document.getElementById("resetBtn");
+  palSwap.disabled = palDisabled;
+  palRow.classList.toggle("is-disabled", palDisabled);
+  palHint.classList.toggle("hidden", !palDisabled);
+  resetBtn.classList.toggle("hidden", !customImg);
 }
 
 function makeBase() {
   const off = document.createElement("canvas");
   if (customImg) {
-    off.width = Math.min(64, customImg.width);
-    off.height = Math.min(64, customImg.height);
-    off.getContext("2d").drawImage(customImg, 0, 0, off.width, off.height);
+    const maxDim = 128;
+    const scale = Math.min(1, maxDim / Math.max(customImg.width, customImg.height));
+    const tw = Math.max(1, Math.round(customImg.width * scale));
+    const th = Math.max(1, Math.round(customImg.height * scale));
+    off.width = tw;
+    off.height = th;
+    const og = off.getContext("2d");
+    og.imageSmoothingEnabled = false;
+    og.drawImage(customImg, 0, 0, tw, th);
     return off;
   }
   if (document.getElementById("preset").value === "iso") {
-    off.width = 34; off.height = 28;
-    const g = off.getContext("2d"), id = g.createImageData(34, 28), d = id.data;
-    const put = (x,y,c) => { if (x>=0&&x<34&&y>=0&&y<28){ const i=(y*34+x)*4; d[i]=c[0];d[i+1]=c[1];d[i+2]=c[2];d[i+3]=c[3]; } };
+    const tw = 32, th = 16, depth = 10, w = 34, h = 28, cx = 17, hh = 8;
+    off.width = w; off.height = h;
+    const g = off.getContext("2d"), id = g.createImageData(w, h), d = id.data;
+    const put = (x,y,c) => { if (x>=0&&x<w&&y>=0&&y<h){ const i=(y*w+x)*4; d[i]=c[0];d[i+1]=c[1];d[i+2]=c[2];d[i+3]=c[3]; } };
     const top=[124,196,114,255], left=[138,92,62,255], right=[96,62,42,255], edge=[32,22,22,255];
-    for (let dy=0; dy<16; dy++) {
-      const span = dy < 8 ? (dy+1)*2 : (16-dy)*2;
-      const x0 = 17 - span/2, x1 = x0 + span - 1;
-      for (let x=x0; x<=x1; x++) put(x, dy+1, (x===x0||x===x1||dy===0||dy===15) ? edge : top);
-      if (dy >= 8) {
-        for (let dd=1; dd<=10; dd++) {
-          put(x0, dy+1+dd, edge); put(x1, dy+1+dd, edge);
-          for (let x=x0+1; x<17; x++) put(x, dy+1+dd, dd===10 ? edge : left);
-          for (let x=17; x<x1; x++) put(x, dy+1+dd, dd===10 ? edge : right);
+    for (let dy=0; dy<th; dy++) {
+      const span = Math.min(tw, dy < hh ? (dy+1)*4 : (th-dy)*4);
+      const x0 = cx - span/2, x1 = x0 + span - 1;
+      for (let x=x0; x<=x1; x++) {
+        const isBorder = (dy===0 || dy===th-1 || x<=x0+1 || x>=x1-1);
+        put(x, dy+1, isBorder ? edge : top);
+      }
+      if (dy >= hh) {
+        for (let dd=1; dd<=depth; dd++) {
+          const y = dy + 1 + dd;
+          if (y < h) {
+            for (let x=x0; x<cx; x++) {
+              put(x, y, ((dy===hh && x===x0) || dd===depth) ? edge : left);
+            }
+            for (let x=cx; x<=x1; x++) {
+              put(x, y, ((dy===hh && x===x1) || x===cx || dd===depth) ? edge : right);
+            }
+          }
         }
       }
     }
@@ -117,6 +301,7 @@ function makeBase() {
 let lastProcessed = null;
 
 function render() {
+  syncControls();
   const base = makeBase();
   const w = base.width, h = base.height;
   const pad = 4;
@@ -158,25 +343,45 @@ function render() {
   const g = c.getContext("2d");
   g.imageSmoothingEnabled = false;
   g.drawImage(work, 0, 0, c.width, c.height);
-  document.getElementById("info").textContent = `Output: ${work.width}x${work.height} px (displayed at ${z}x nearest-neighbor)`;
+  document.getElementById("info").textContent = `Output: ${work.width}x${work.height} px (rendered at ${z}x nearest-neighbor)`;
 }
 
-document.getElementById("fileIn").onchange = (e) => {
-  const f = e.target.files[0]; if (!f) return;
+document.getElementById("fileIn").addEventListener("change", (e) => {
+  const f = e.target.files[0];
+  if (!f) return;
+  const objUrl = URL.createObjectURL(f);
   const img = new Image();
-  img.onload = () => { customImg = img; render(); };
-  img.src = URL.createObjectURL(f);
-};
-["preset","doOutline","outMode","outCol","doShadow","palSwap","zoom"].forEach(id => {
-  document.getElementById(id).oninput = () => { if (id === "preset") customImg = null; render(); };
+  img.onload = () => {
+    URL.revokeObjectURL(objUrl);
+    customImg = img;
+    render();
+  };
+  img.onerror = () => {
+    URL.revokeObjectURL(objUrl);
+  };
+  img.src = objUrl;
 });
-document.getElementById("dlBtn").onclick = () => {
+document.getElementById("resetBtn").addEventListener("click", () => {
+  customImg = null;
+  document.getElementById("fileIn").value = "";
+  render();
+});
+["preset","doOutline","outMode","outCol","doShadow","palSwap","zoom"].forEach(id => {
+  document.getElementById(id).addEventListener("input", () => {
+    if (id === "preset") {
+      customImg = null;
+      document.getElementById("fileIn").value = "";
+    }
+    render();
+  });
+});
+document.getElementById("dlBtn").addEventListener("click", () => {
   if (!lastProcessed) return;
   const a = document.createElement("a");
   a.download = "pixelmacros_preview.png";
   a.href = lastProcessed.toDataURL("image/png");
   a.click();
-};
+});
 render();
 </script>
 </body>
